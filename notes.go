@@ -74,12 +74,20 @@ func (d *noteFilesDir) uniqueName(title string) string {
 	name := file.BaseName(title)
 	index := strings.ToLower(name)
 
-	if k, exist := d.names[index]; exist {
-		d.names[index] = k + 1
-		name = fmt.Sprintf("%s-%d", name, k)
-	} else {
+	k, exist := d.names[index]
+	if !exist {
 		d.names[index] = 1
+		return name
 	}
 
-	return name
+	// Skip suffixes that are already taken by another note
+	for ; ; k++ {
+		candidate := fmt.Sprintf("%s-%d", name, k)
+		candidateIndex := strings.ToLower(candidate)
+		if _, taken := d.names[candidateIndex]; !taken {
+			d.names[index] = k + 1
+			d.names[candidateIndex] = 1
+			return candidate
+		}
+	}
 }

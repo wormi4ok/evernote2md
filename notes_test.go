@@ -86,6 +86,34 @@ func TestNoteFilesDir_UniqueNames_CaseInsensitive(t *testing.T) {
 	shouldExist(t, tmpDir, "/test_note-1.md")
 }
 
+// Test that a generated suffix doesn't collide with another note's title
+func TestNoteFilesDir_UniqueNames_SuffixCollision(t *testing.T) {
+	tmpDir := t.TempDir()
+	d := newNoteFilesDir(tmpDir, false, false)
+
+	for _, title := range []string{"test_note", "test_note", "test_note-1", "other", "other-1", "other"} {
+		md := fakeNote(time.Now())
+		md.Content = []byte(title)
+		if err := d.SaveNote(title, md); err != nil {
+			t.Errorf("SaveNote returned error: %s", err.Error())
+		}
+	}
+
+	entries, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files int
+	for _, e := range entries {
+		if !e.IsDir() {
+			files++
+		}
+	}
+	if files != 6 {
+		t.Errorf("Some notes were overwritten, got %d files, want 6", files)
+	}
+}
+
 func fakeNote(wantDate time.Time) *markdown.Note {
 	return &markdown.Note{
 		Content: []byte(`12345`),
