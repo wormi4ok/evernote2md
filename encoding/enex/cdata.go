@@ -4,11 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"regexp"
 	"strings"
 )
-
-var reCDATA = regexp.MustCompile(`<!\[CDATA\[(.*?)\]\]>`)
 
 // detectNestedCDATA reads the first 8KB to check for nested or malformed CDATA.
 // Returns whether fixing is needed, and a reader that includes all data.
@@ -45,18 +42,33 @@ func hasNestedCDATA(input string) bool {
 	return false
 }
 
-// removeNestedCDATA removes nested CDATA tags recursively.
+// removeNestedCDATA removes the CDATA tags that are inside another CDATA section.
 // Evernote sometimes produces nested CDATA, which is invalid XML.
 func removeNestedCDATA(input string) string {
-	output := reCDATA.ReplaceAllStringFunc(input, func(match string) string {
-		submatch := reCDATA.FindStringSubmatch(match)
-		if len(submatch) > 1 {
-			return submatch[1]
+	const openingTag, closingTag = "<![CDATA[", "]]>"
+	var output strings.Builder
+	depth := 0
+	for {
+		opening := strings.Index(input, openingTag)
+		closing := strings.Index(input, closingTag)
+		switch {
+		case opening >= 0 && (closing < 0 || opening < closing):
+			output.WriteString(input[:opening])
+			if depth == 0 {
+				output.WriteString(openingTag)
+			}
+			depth++
+			input = input[opening+len(openingTag):]
+		case closing >= 0:
+			output.WriteString(input[:closing])
+			if depth <= 1 {
+				output.WriteString(closingTag)
+			}
+			depth = max(depth-1, 0)
+			input = input[closing+len(closingTag):]
+		default:
+			output.WriteString(input)
+			return output.String()
 		}
-		return match
-	})
-	if output != input {
-		return removeNestedCDATA(output)
 	}
-	return output
 }
