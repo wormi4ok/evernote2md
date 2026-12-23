@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/xml"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/wormi4ok/evernote2md/encoding/enex"
@@ -188,6 +190,55 @@ func TestIssue127(t *testing.T) {
 	content := got.Content
 	if len(bytes.TrimSpace(content)) == 0 {
 		t.Errorf("Decoded resource content is empty, expected non-empty content")
+	}
+}
+
+func TestStreamDecodeKeepsContentOfLongExport(t *testing.T) {
+	const notes = 150
+	var export strings.Builder
+	export.WriteString("<en-export>")
+	for i := range notes {
+		fmt.Fprintf(&export, "<note><content><![CDATA[<en-note>text of note %d</en-note>]]></content></note>", i)
+	}
+	export.WriteString("</en-export>")
+
+	// Shift the export byte by byte, so that the part checked for nested CDATA ends at every position of a note
+	for shift := range 100 {
+		d, err := enex.NewStreamDecoder(strings.NewReader(strings.Repeat(" ", shift) + export.String()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range notes {
+			var got enex.Note
+			if err := d.Next(&got); err != nil {
+				t.Fatal(err)
+			}
+			if want := fmt.Sprintf("text of note %d", i); string(got.Content) != want {
+				t.Fatalf("shift %d: content = %q, want %q", shift, got.Content, want)
+			}
+		}
+	}
+}
+
+// A note with nested CDATA should not cost the other notes their content
+func TestStreamDecodeRemovesOnlyNestedCDATA(t *testing.T) {
+	export := "<en-export>" +
+		"<note><content><![CDATA[<en-note>a <![CDATA[>]]> b</en-note>]]></content></note>" +
+		"<note><content><![CDATA[<en-note>second</en-note>]]></content></note>" +
+		"</en-export>"
+
+	d, err := enex.NewStreamDecoder(strings.NewReader(export))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"a > b", "second"} {
+		var got enex.Note
+		if err := d.Next(&got); err != nil {
+			t.Fatal(err)
+		}
+		if string(got.Content) != want {
+			t.Errorf("content = %q, want %q", got.Content, want)
+		}
 	}
 }
 
