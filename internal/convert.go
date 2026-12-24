@@ -188,6 +188,12 @@ func (c *Converter) addDates(note *enex.Note, md *markdown.Note) {
 const dateFrontMatterFormat = "2006-01-02 15:04:05 -0700"
 
 func (c *Converter) addFrontMatter(note *enex.Note, md *markdown.Note) {
+	var tags []string
+	for _, t := range note.Tags {
+		// A quote is doubled inside a single-quoted YAML string
+		tags = append(tags, "'"+strings.ReplaceAll(t, "'", "''")+"'")
+	}
+
 	data := struct {
 		CTime      string
 		MTime      string
@@ -199,7 +205,7 @@ func (c *Converter) addFrontMatter(note *enex.Note, md *markdown.Note) {
 		md.MTime.Format(dateFrontMatterFormat),
 		note.Title,
 		note.Attributes,
-		c.tagList(note, "'{{tag}}'", ", ", false),
+		strings.Join(tags, ", "),
 	}
 	tmpl, err := template.New("frontMatter").Funcs(template.FuncMap{
 		"trim": func(text string) string {
