@@ -83,6 +83,9 @@ func NewConverter(tagTemplate string, enableFrontMatter, enableHighlights, escap
 
 // Convert an Evernote file to markdown
 func (c *Converter) Convert(note *enex.Note) (*markdown.Note, error) {
+	// A failed note should not affect the next one
+	c.err = nil
+
 	md := new(markdown.Note)
 	md.Media = map[string]markdown.Resource{}
 
