@@ -289,6 +289,36 @@ func TestConvertUniqueResourceNamesAcrossNotes(t *testing.T) {
 	}
 }
 
+// A note that failed to convert should not affect the notes after it
+func TestConvertAfterFailedNote(t *testing.T) {
+	c, _ := internal.NewConverter("", false, true, true)
+
+	_, err := c.Convert(&enex.Note{
+		Title:   "Damaged attachment",
+		Content: []byte("<div>text</div>"),
+		Resources: []enex.Resource{{
+			Mime: "image/gif",
+			Data: enex.Data{
+				Encoding: "base64",
+				Content:  []byte("R0lG!!!"),
+			},
+		}},
+	})
+	if err == nil {
+		t.Fatal("Convert() should fail to decode the attachment")
+	}
+
+	got, err := c.Convert(&enex.Note{Title: "Next note", Content: []byte("<div>text</div>")})
+	if err != nil {
+		t.Fatalf("Convert() error = %v", err)
+	}
+
+	want := "# Next note\n\ntext\n"
+	if string(got.Content) != want {
+		t.Errorf("Convert() = %q, want %q", got.Content, want)
+	}
+}
+
 func goldenFile(t *testing.T, filename string) []byte {
 	golden := filepath.Join("testdata", filename)
 	expected, err := os.ReadFile(golden)
