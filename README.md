@@ -2,7 +2,7 @@
 
 [![Build Status](https://github.com/wormi4ok/evernote2md/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wormi4ok/evernote2md/actions/workflows/ci.yml)
 [![Docker Image Size](https://img.shields.io/docker/image-size/wormi4ok/evernote2md)](https://hub.docker.com/r/wormi4ok/evernote2md/)
-[![Homebrew](https://repology.org/badge/version-for-repo/homebrew/evernote2md.svg?header=Homebrew)](https://repology.org/project/evernote2md/versions)
+[![Homebrew](https://img.shields.io/homebrew/v/evernote2md)](https://formulae.brew.sh/formula/evernote2md)
 [![Code Coverage](https://qlty.sh/gh/wormi4ok/projects/evernote2md/coverage.svg)](https://qlty.sh/gh/wormi4ok/projects/evernote2md)
 [![Maintainability](https://qlty.sh/gh/wormi4ok/projects/evernote2md/maintainability.svg)](https://qlty.sh/gh/wormi4ok/projects/evernote2md)
 [![PkgGoDev](https://pkg.go.dev/badge/github.com/wormi4ok/evernote2md)](https://pkg.go.dev/github.com/wormi4ok/evernote2md)
