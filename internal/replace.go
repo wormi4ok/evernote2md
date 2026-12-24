@@ -160,7 +160,7 @@ func (*ExtraDiv) ReplaceTag(n *html.Node) {
 			for c := wrapper.FirstChild; c != nil; c = wrapper.FirstChild {
 				wrapper.RemoveChild(c)
 				if c.Data != "br" {
-					n.AppendChild(c)
+					n.InsertBefore(c, wrapper)
 				}
 			}
 			n.RemoveChild(wrapper)

@@ -289,6 +289,39 @@ func TestConvertUniqueResourceNamesAcrossNotes(t *testing.T) {
 	}
 }
 
+// Lines of a list item should stay in the same order as in the note
+func TestConvertKeepsOrderOfListLines(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{
+			name:    "List item with two lines",
+			content: `<ul><li><div>first line</div><div>second line</div></li></ul>`,
+			want:    "- first line\n    second line\n",
+		},
+		{
+			name:    "Nested list",
+			content: `<ul><li><div>parent</div><ul><li><div>child</div></li></ul></li></ul>`,
+			want:    "- parent\n    - child\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, true)
+			got, err := c.Convert(&enex.Note{Title: "Note", Content: []byte(tt.content), Created: "20121202T112233Z", Updated: "20201220T223344Z"})
+			if err != nil {
+				t.Fatalf("Convert() error = %v", err)
+			}
+			want := "# Note\n\n" + tt.want
+			if string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
+
 // A note that failed to convert should not affect the notes after it
 func TestConvertAfterFailedNote(t *testing.T) {
 	c, _ := internal.NewConverter("", false, true, true)
