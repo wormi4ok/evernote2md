@@ -33,14 +33,19 @@ func ChangeFileTimes(dir, name string, ctime, mtime time.Time) error {
 		return os.Chtimes(path, mtime, mtime)
 	}
 
+	// touch reads the -t time in its local time zone, so run it in UTC
+	utc := append(os.Environ(), "TZ=UTC0")
+
 	// On macOS, first touch set both creation date and modification date
 	// On Linux, this touch will be ignored by second touch. There is no easy way to setting creation date
-	changeCTime := exec.Command(touchCmd, "-mt", ctime.Format(touchTimeFormat), path)
+	changeCTime := exec.Command(touchCmd, "-mt", ctime.UTC().Format(touchTimeFormat), path)
+	changeCTime.Env = utc
 	if err := changeCTime.Run(); err != nil {
 		return err
 	}
 	// On macOS, second touch updates the modification date and the creation date is preserved
-	changeMtime := exec.Command(touchCmd, "-mt", mtime.Format(touchTimeFormat), path)
+	changeMtime := exec.Command(touchCmd, "-mt", mtime.UTC().Format(touchTimeFormat), path)
+	changeMtime.Env = utc
 	if err := changeMtime.Run(); err != nil {
 		return err
 	}
