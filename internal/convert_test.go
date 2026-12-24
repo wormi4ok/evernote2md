@@ -229,6 +229,27 @@ func TestConvert(t *testing.T) {
 	}
 }
 
+// A quote in a tag should not end the single-quoted YAML string
+func TestConvertQuoteInFrontMatterTag(t *testing.T) {
+	c, _ := internal.NewConverter("", true, true, true)
+
+	md, err := c.Convert(&enex.Note{
+		Title:   "Test note",
+		Content: []byte("<div>text</div>"),
+		Created: "20121202T112233Z",
+		Updated: "20201220T223344Z",
+		Tags:    []string{"Bob's list", "work"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "\ntags: [ 'Bob''s list', 'work' ]\n"
+	if !bytes.Contains(md.Content, []byte(want)) {
+		t.Errorf("Front matter should contain %q, got:\n%s", want, md.Content)
+	}
+}
+
 // Attachments with the same filename should not overwrite each other
 func TestConvertUniqueResourceNamesAcrossNotes(t *testing.T) {
 	c, _ := internal.NewConverter("", false, true, true)
