@@ -256,3 +256,20 @@ func readFile(filename string) []byte {
 	}
 	return append(b.Bytes(), []byte(`Ow==`)...)
 }
+
+func TestDecodeInvalidNoteContent(t *testing.T) {
+	// The content of the last note is malformed and can't be decoded.
+	// Decode must report an error instead of panicking.
+	enexContent := strings.NewReader(`<?xml version="1.0" encoding="UTF-8"?>
+<en-export export-date="20090101T202020Z">
+<note><title>Broken</title><content><![CDATA[<?xml version="1.0"?><en-note><![CDATA[<div>]]]]><![CDATA[>]]></en-note>]]></content></note>
+</en-export>`)
+
+	got, err := enex.Decode(enexContent)
+	if err == nil {
+		t.Fatalf("Decode() = %+v, want error", got)
+	}
+	if !strings.Contains(err.Error(), "Broken") {
+		t.Errorf("Decode() error = %q, want it to mention the note title", err)
+	}
+}
