@@ -364,6 +364,57 @@ func TestConvertTableCellWithSeveralLines(t *testing.T) {
 	}
 }
 
+// The link to an attachment should lead to the saved file
+func TestConvertAttachmentLinks(t *testing.T) {
+	tests := []struct {
+		name       string
+		mime       string
+		attributes enex.Attributes
+		want       string
+	}{
+		{
+			name:       "Plain name",
+			mime:       "application/pdf",
+			attributes: enex.Attributes{Filename: "report.pdf"},
+			want:       "[report.pdf](./file/report.pdf)",
+		},
+		{
+			name:       "Encoded space in a source URL",
+			mime:       "image/png",
+			attributes: enex.Attributes{SourceUrl: "https://example.com/my%20photo.png"},
+			want:       "![my%20photo.png](image/my%2520photo.png)",
+		},
+		{
+			name:       "Hash",
+			mime:       "application/pdf",
+			attributes: enex.Attributes{Filename: "invoice#12.pdf"},
+			want:       "[invoice#12.pdf](./file/invoice%2312.pdf)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, false)
+			got, err := c.Convert(&enex.Note{
+				Title:   "Note",
+				Content: []byte(`<div><en-media hash="1"/></div>`),
+				Resources: []enex.Resource{{
+					ID:         "1",
+					Mime:       tt.mime,
+					Attributes: tt.attributes,
+					Data:       enex.Data{Encoding: "base64", Content: []byte(encodedImage)},
+				}},
+			})
+			if err != nil {
+				t.Fatalf("Convert() error = %v", err)
+			}
+			want := "# Note\n\n" + tt.want + "\n"
+			if string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
+
 // A note that failed to convert should not affect the notes after it
 func TestConvertAfterFailedNote(t *testing.T) {
 	c, _ := internal.NewConverter("", false, true, true)

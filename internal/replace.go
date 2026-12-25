@@ -111,8 +111,13 @@ func parseOne(h string, context *html.Node) *html.Node {
 	return nodes[0]
 }
 
+// linkEscaper escapes characters that are allowed in a file name, but not in the path of a link:
+// "%20" would be read as a space, and "#" or "?" as the end of the path
+var linkEscaper = strings.NewReplacer("%", "%25", "#", "%23", "?", "%3F")
+
 func resourceReference(res markdown.Resource) string {
-	return fmt.Sprintf(htmlFormat[res.Type], res.Type, res.Name, res.Name)
+	link := html.EscapeString(linkEscaper.Replace(res.Name))
+	return fmt.Sprintf(htmlFormat[res.Type], res.Type, link, html.EscapeString(res.Name))
 }
 
 // Code replaces div tag stylized to look like code blocks with an actual <pre> tag
