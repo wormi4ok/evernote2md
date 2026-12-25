@@ -23,4 +23,4 @@ require (
 	golang.org/x/term v0.49.0 // indirect
 )
 
-replace github.com/mattn/godown => github.com/wormi4ok/godown v0.5.1
+replace github.com/mattn/godown => github.com/wormi4ok/godown v0.6.0

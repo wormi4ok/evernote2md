@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -315,6 +316,47 @@ func TestConvertKeepsOrderOfListLines(t *testing.T) {
 				t.Fatalf("Convert() error = %v", err)
 			}
 			want := "# Note\n\n" + tt.want
+			if string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
+
+// A row of a Markdown table cannot span several lines
+func TestConvertTableCellWithSeveralLines(t *testing.T) {
+	const imageID = "c9e6c70ea74388346ffa16ff8edbdf58"
+	tests := []struct {
+		name string
+		cell string
+		want string
+	}{
+		{"One line", `<div>one</div>`, "one"},
+		{"Lines", `<div>one</div><div>two</div><div>three</div>`, "one<br>two<br>three"},
+		{"Line breaks", `<div>one<br/>two</div>`, "one<br>two"},
+		{"Text before a line", `one<div>two</div>`, "one<br>two"},
+		{"Empty lines", `<div><br/></div><div>one</div><div><br/></div><div>two</div><div><br/></div>`, "one<br>two"},
+		{"Formatted lines", `<div>one <b>bold</b></div><div><span style="font-style: italic">two</span></div>`, "one **bold**<br>_two_"},
+		{"Checkboxes", `<div><en-todo checked="true"/>one</div><div><en-todo/>two</div>`, "[x] one<br>[ ] two"},
+		{"Image", `<div><en-media type="image/png" hash="` + imageID + `"/></div><div>caption</div>`, "![image.png](image/image.png)<br>caption"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, true)
+			got, err := c.Convert(&enex.Note{
+				Title:   "Note",
+				Content: []byte(`<table><tbody><tr><td>` + tt.cell + `</td><td><div>x</div></td></tr></tbody></table>`),
+				Resources: []enex.Resource{{
+					ID:         imageID,
+					Mime:       "image/png",
+					Attributes: enex.Attributes{Filename: "image.png"},
+					Data:       enex.Data{Encoding: "base64", Content: []byte(encodedImage)},
+				}},
+			})
+			if err != nil {
+				t.Fatalf("Convert() error = %v", err)
+			}
+			want := "# Note\n\n|" + tt.want + "|x|\n|" + strings.Repeat("-", len(tt.want)) + "|-|\n"
 			if string(got.Content) != want {
 				t.Errorf("Convert() = %q, want %q", got.Content, want)
 			}

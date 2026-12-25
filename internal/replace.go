@@ -149,36 +149,24 @@ func isCode(n *html.Node) bool {
 	return false
 }
 
-// ExtraDiv removes extra line break in tables and lists
+// ExtraDiv removes extra line break in lists
 type ExtraDiv struct{}
 
 // ReplaceTag implements the TagReplacer interface
 func (*ExtraDiv) ReplaceTag(n *html.Node) {
-	if hasExtraDiv(n) {
-		wrapper := n.FirstChild
-		if wrapper != nil && wrapper.Data == "div" {
-			for c := wrapper.FirstChild; c != nil; c = wrapper.FirstChild {
-				wrapper.RemoveChild(c)
-				if c.Data != "br" {
-					n.InsertBefore(c, wrapper)
-				}
-			}
-			n.RemoveChild(wrapper)
-		}
+	if n.Type != html.ElementNode || n.Data != "li" {
+		return
 	}
-}
-
-func hasExtraDiv(n *html.Node) bool {
-	tagsToClean := []string{"li", "td", "th"}
-	if n.Type == html.ElementNode {
-		for _, tag := range tagsToClean {
-			if tag == n.Data {
-				return true
+	wrapper := n.FirstChild
+	if wrapper != nil && wrapper.Data == "div" {
+		for c := wrapper.FirstChild; c != nil; c = wrapper.FirstChild {
+			wrapper.RemoveChild(c)
+			if c.Data != "br" {
+				n.InsertBefore(c, wrapper)
 			}
 		}
+		n.RemoveChild(wrapper)
 	}
-
-	return false
 }
 
 // TextFormatter catches bold and italic, bold takes precedence
