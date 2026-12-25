@@ -90,7 +90,6 @@ func Decode(data io.Reader) (*Export, error) {
 		if err := decodeContent(&e.Notes[i]); err != nil {
 			// EOF is a known case when the content is empty
 			if !errors.Is(err, io.EOF) {
-				e.Notes = append(e.Notes[:i], e.Notes[+1:]...)
 				return nil, fmt.Errorf("decoding note %s: %w", e.Notes[i].Title, err)
 			}
 		}
