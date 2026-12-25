@@ -52,3 +52,17 @@ func (r TodoItem) Rule(next godown.WalkFunc) (string, godown.WalkFunc) {
 		next(node, w, nest, option)
 	}
 }
+
+// LineBreakTag marks a place where the HTML tag `br` should be kept in the Markdown output
+const LineBreakTag = "inline-br"
+
+// LineBreak is a parsing rule to write an HTML line break where a Markdown one is not possible
+type LineBreak struct{}
+
+// Rule implements godown.CustomRule interface to handle LineBreakTag
+func (r LineBreak) Rule(next godown.WalkFunc) (string, godown.WalkFunc) {
+	return LineBreakTag, func(node *html.Node, w io.Writer, nest int, option *godown.Option) {
+		_, _ = fmt.Fprint(w, "<br>")
+		next(node, w, nest, option)
+	}
+}

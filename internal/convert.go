@@ -91,6 +91,7 @@ func (c *Converter) Convert(note *enex.Note) (*markdown.Note, error) {
 
 	c.mapResources(note, md)
 	c.normalizeHTML(note, md, NewReplacerMedia(md.Media), &Code{}, &ExtraDiv{}, &TextFormatter{}, &EmptyAnchor{}, &NormalizeTodo{})
+	c.normalizeHTML(note, md, &TableCell{})
 	c.toMarkdown(note, md)
 	c.prependTags(note, md)
 	c.prependTitle(note, md)

@@ -3,6 +3,7 @@ package internal
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -149,7 +150,7 @@ func isCode(n *html.Node) bool {
 	return false
 }
 
-// ExtraDiv removes extra line break in tables and lists
+// ExtraDiv removes extra line break in lists
 type ExtraDiv struct{}
 
 // ReplaceTag implements the TagReplacer interface
@@ -169,15 +170,83 @@ func (*ExtraDiv) ReplaceTag(n *html.Node) {
 }
 
 func hasExtraDiv(n *html.Node) bool {
-	tagsToClean := []string{"li", "td", "th"}
-	if n.Type == html.ElementNode {
-		for _, tag := range tagsToClean {
-			if tag == n.Data {
-				return true
-			}
-		}
+	return n.Type == html.ElementNode && n.Data == "li"
+}
+
+// TableCell joins the lines of a table cell with line break tags,
+// because a row of a Markdown table cannot span several lines.
+// It should run after all other replacers.
+type TableCell struct{}
+
+// ReplaceTag implements the TagReplacer interface
+func (*TableCell) ReplaceTag(n *html.Node) {
+	if n.Type != html.ElementNode || (n.Data != "td" && n.Data != "th") {
+		return
+	}
+	// There is no single-line form for lists, code blocks and the like
+	if contains(n, "ul", "ol", "pre", "blockquote", "table", "hr", "h1", "h2", "h3", "h4", "h5", "h6") {
+		return
 	}
 
+	var hasContent, newLine bool
+	var f func(*html.Node)
+	f = func(parent *html.Node) {
+		for c := parent.FirstChild; c != nil; {
+			next := c.NextSibling
+			switch {
+			case c.Data == "br" && c.Type == html.ElementNode:
+				newLine = true
+				parent.RemoveChild(c)
+			case contains(c, "div", "p", "br") || isLine(c):
+				newLine = newLine || isLine(c)
+				f(c)
+				if isLine(c) {
+					newLine = true
+					for child := c.FirstChild; child != nil; child = c.FirstChild {
+						c.RemoveChild(child)
+						parent.InsertBefore(child, c)
+					}
+					parent.RemoveChild(c)
+				}
+			case !isEmpty(c):
+				if hasContent && newLine {
+					parent.InsertBefore(&html.Node{Type: html.ElementNode, Data: markdown.LineBreakTag}, c)
+				}
+				hasContent, newLine = true, false
+			}
+			c = next
+		}
+	}
+	f(n)
+}
+
+func isLine(n *html.Node) bool {
+	return n.Type == html.ElementNode && (n.Data == "div" || n.Data == "p")
+}
+
+// isEmpty reports whether nothing is displayed for the node
+func isEmpty(n *html.Node) bool {
+	if n.Type == html.TextNode {
+		return strings.TrimSpace(n.Data) == ""
+	}
+	if n.Data == "img" || n.Data == "en-todo" {
+		return false
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if !isEmpty(c) {
+			return false
+		}
+	}
+	return true
+}
+
+// contains reports whether the node has a descendant with one of the tags
+func contains(n *html.Node, tags ...string) bool {
+	for c := range n.Descendants() {
+		if c.Type == html.ElementNode && slices.Contains(tags, c.Data) {
+			return true
+		}
+	}
 	return false
 }
 

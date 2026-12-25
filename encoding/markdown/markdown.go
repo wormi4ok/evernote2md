@@ -40,6 +40,7 @@ type (
 func Convert(w io.Writer, r io.Reader, highlights, escapeSpecialChars bool) error {
 	rules := []godown.CustomRule{
 		&TodoItem{}, // Handling checkboxes is always enabled
+		&LineBreak{},
 	}
 
 	if highlights {
