@@ -18,8 +18,7 @@ var reImg = regexp.MustCompile(`^image/[\w]+`)
 
 var reFileAndExt = regexp.MustCompile(`(.*)(\.[\w\d]+)`)
 
-// These characters are allowed in a file name, but have a meaning in a link:
-// "%20" is read as a space, and "#" or "?" as the end of the path
+// Valid file name characters that break link resolution in Markdown
 var reLinkChars = regexp.MustCompile(`[%#?]`)
 
 var reBase64 = regexp.MustCompile(`^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$`)
