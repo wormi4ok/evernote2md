@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	// Mon Jan 2 15:04:05 -0700 MST 2006 represented as yyyyMMddhhmm
-	touchTimeFormat = "200601021504"
+	// touch -t expects YYYYMMDDhhmm.SS
+	touchTimeFormat = "200601021504.05"
 
 	// OS allow 255 character for filenames = 252 + 3 (.md)
 	maxNameChars = 252
