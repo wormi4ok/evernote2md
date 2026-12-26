@@ -258,8 +258,6 @@ func readFile(filename string) []byte {
 }
 
 func TestDecodeInvalidNoteContent(t *testing.T) {
-	// The content of the last note is malformed and can't be decoded.
-	// Decode must report an error instead of panicking.
 	enexContent := strings.NewReader(`<?xml version="1.0" encoding="UTF-8"?>
 <en-export export-date="20090101T202020Z">
 <note><title>Broken</title><content><![CDATA[<?xml version="1.0"?><en-note><![CDATA[<div>]]]]><![CDATA[>]]></en-note>]]></content></note>
