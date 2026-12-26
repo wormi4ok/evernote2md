@@ -21,7 +21,7 @@ Some **bold text**
 
 ![1.jpg](image/1.jpg)
 
-![complex?path=http-image-com-2.gif](image/complex?path=http-image-com-2.gif)
+![complex_path=http-image-com-2.gif](image/complex_path=http-image-com-2.gif)
 
 ```
    //This is a code block

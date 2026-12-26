@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"io"
 	"mime"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -16,6 +17,10 @@ import (
 var reImg = regexp.MustCompile(`^image/[\w]+`)
 
 var reFileAndExt = regexp.MustCompile(`(.*)(\.[\w\d]+)`)
+
+// These characters are allowed in a file name, but have a meaning in a link:
+// "%20" is read as a space, and "#" or "?" as the end of the path
+var reLinkChars = regexp.MustCompile(`[%#?]`)
 
 var reBase64 = regexp.MustCompile(`^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$`)
 
@@ -36,7 +41,7 @@ func isImage(mimeType string) bool {
 }
 
 func name(r enex.Resource) (name string, extension string) {
-	name = guessName(r)
+	name = reLinkChars.ReplaceAllString(guessName(r), "_")
 	// Try to split a file into name and extension
 	ff := reFileAndExt.FindStringSubmatch(name)
 	if len(ff) < 2 {
@@ -59,7 +64,11 @@ func guessName(r enex.Resource) string {
 		return r.Attributes.Filename
 	case r.Attributes.SourceUrl != "":
 		if !strings.HasPrefix(r.Attributes.SourceUrl, "en-cache://") {
-			return strings.TrimSpace(path.Base(r.Attributes.SourceUrl))
+			base := path.Base(r.Attributes.SourceUrl)
+			if decoded, err := url.PathUnescape(base); err == nil {
+				base = decoded
+			}
+			return strings.TrimSpace(base)
 		}
 		fallthrough
 	default:
