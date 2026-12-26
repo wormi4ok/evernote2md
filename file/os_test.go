@@ -11,7 +11,7 @@ import (
 )
 
 func TestChangeFileTimes(t *testing.T) {
-	now := time.Now().Add(-1 * time.Minute)
+	now := time.Now().Add(-1 * time.Minute).Truncate(time.Second)
 	dir := t.TempDir()
 	if _, err := os.Create(path.Join(dir, "test.md")); err != nil {
 		t.Fatal(err)
@@ -25,7 +25,7 @@ func TestChangeFileTimes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := now.Truncate(time.Minute)
+	want := now
 	if got := stat.ModTime(); got != want {
 		t.Errorf("Modification time mismatch. want = %v ,got = %v", want, got)
 	}
@@ -34,7 +34,7 @@ func TestChangeFileTimes(t *testing.T) {
 func TestChangeFileTimes_TimeZone(t *testing.T) {
 	// A POSIX zone six hours east of UTC, needs no time zone database
 	t.Setenv("TZ", "XXX-6")
-	want := time.Date(2020, 12, 20, 22, 33, 0, 0, time.UTC)
+	want := time.Date(2020, 12, 20, 22, 33, 47, 0, time.UTC)
 	dir := t.TempDir()
 	if _, err := os.Create(path.Join(dir, "test.md")); err != nil {
 		t.Fatal(err)
