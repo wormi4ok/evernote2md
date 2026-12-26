@@ -337,6 +337,7 @@ func TestConvertTableCellWithSeveralLines(t *testing.T) {
 		{"Text before a line", `one<div>two</div>`, "one<br>two"},
 		{"Empty lines", `<div><br/></div><div>one</div><div><br/></div><div>two</div><div><br/></div>`, "one<br>two"},
 		{"Formatted lines", `<div>one <b>bold</b></div><div><span style="font-style: italic">two</span></div>`, "one **bold**<br>_two_"},
+		{"Styled checkboxes", `<div style="--en-checked: true; color: gray">one</div><div style="--en-checked: false">two</div>`, "[x] one<br>[ ] two"},
 		{"Checkboxes", `<div><en-todo checked="true"/>one</div><div><en-todo/>two</div>`, "[x] one<br>[ ] two"},
 		{"Image", `<div><en-media type="image/png" hash="` + imageID + `"/></div><div>caption</div>`, "![image.png](image/image.png)<br>caption"},
 	}
