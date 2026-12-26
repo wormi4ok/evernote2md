@@ -235,7 +235,7 @@ func (*NormalizeTodo) ReplaceTag(n *html.Node) {
 				if semi < 0 {
 					semi = len(end)
 				}
-				isChecked := end[:semi]
+				isChecked := strings.TrimSpace(end[:semi])
 
 				// Construct a new <en-todo/> node, stealing the current node's children.
 				todoNode := &html.Node{
