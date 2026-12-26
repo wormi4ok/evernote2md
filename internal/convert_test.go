@@ -99,7 +99,7 @@ func TestConvert(t *testing.T) {
 						Content: image,
 					},
 					"1sdb49hgt574388346ffa19kh3edbdf09": {
-						Name:    "complex?path=http-image-com-2.gif",
+						Name:    "complex_path=http-image-com-2.gif",
 						Type:    "image",
 						Content: image,
 					},
@@ -174,7 +174,7 @@ func TestConvert(t *testing.T) {
 						Content: image,
 					},
 					"1sdb49hgt574388346ffa19kh3edbdf09": {
-						Name:    "complex?path=http-image-com-2.gif",
+						Name:    "complex_path=http-image-com-2.gif",
 						Type:    "image",
 						Content: image,
 					},
@@ -382,13 +382,25 @@ func TestConvertAttachmentLinks(t *testing.T) {
 			name:       "Encoded space in a source URL",
 			mime:       "image/png",
 			attributes: enex.Attributes{SourceUrl: "https://example.com/my%20photo.png"},
-			want:       "![my%20photo.png](image/my%2520photo.png)",
+			want:       "![my_photo.png](image/my_photo.png)",
+		},
+		{
+			name:       "Percent sign",
+			mime:       "application/pdf",
+			attributes: enex.Attributes{Filename: "50%20off.pdf"},
+			want:       "[50_20off.pdf](./file/50_20off.pdf)",
+		},
+		{
+			name:       "Query in a source URL",
+			mime:       "image/png",
+			attributes: enex.Attributes{SourceUrl: "https://example.com/show?id"},
+			want:       "![show_id.png](image/show_id.png)",
 		},
 		{
 			name:       "Hash",
 			mime:       "application/pdf",
 			attributes: enex.Attributes{Filename: "invoice#12.pdf"},
-			want:       "[invoice#12.pdf](./file/invoice%2312.pdf)",
+			want:       "[invoice_12.pdf](./file/invoice_12.pdf)",
 		},
 	}
 	for _, tt := range tests {
