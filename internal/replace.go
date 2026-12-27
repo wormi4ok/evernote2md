@@ -72,8 +72,12 @@ func (r *Media) ReplaceTag(n *html.Node) {
 			replaceNode(n, res)
 			return
 		}
-		replaceNode(n, r.resources[strconv.Itoa(r.cnt)])
-		r.cnt++
+		if res, ok := r.resources[strconv.Itoa(r.cnt)]; ok {
+			replaceNode(n, res)
+			r.cnt++
+		}
+		// Otherwise the attachment is not in the export: leave the
+		// en-media tag alone instead of linking to an empty resource.
 	}
 }
 
