@@ -540,6 +540,25 @@ func TestConvertAfterFailedNote(t *testing.T) {
 	}
 }
 
+// A note can reference an attachment that is not in the export; converting
+// it should keep the rest of the note instead of crashing.
+func TestConvertMissingAttachment(t *testing.T) {
+	c, _ := internal.NewConverter("", false, true, true)
+	got, err := c.Convert(&enex.Note{
+		Title:   "Note",
+		Content: []byte(`<div>before</div><div><en-media type="image/png" hash="missing"/></div><div>after</div>`),
+	})
+	if err != nil {
+		t.Fatalf("Convert() error = %v", err)
+	}
+	if bytes.Contains(got.Content, []byte("EXTRA")) {
+		t.Errorf("Convert() = %q, want no placeholder for the missing attachment", got.Content)
+	}
+	if !bytes.Contains(got.Content, []byte("before")) || !bytes.Contains(got.Content, []byte("after")) {
+		t.Errorf("Convert() = %q, want the note text around the missing attachment", got.Content)
+	}
+}
+
 func goldenFile(t *testing.T, filename string) []byte {
 	golden := filepath.Join("testdata", filename)
 	expected, err := os.ReadFile(golden)
