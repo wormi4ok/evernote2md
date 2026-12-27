@@ -34,7 +34,9 @@ func Test_run(t *testing.T) {
 	files, _ := matchInput(input)
 	output := newNoteFilesDir(tmpDir, false, false)
 	converter, _ := internal.NewConverter("", true, false, true)
-	run(files, output, newSpinner(true), converter)
+	if err := run(files, output, newSpinner(true), converter); err != nil {
+		t.Fatalf("run() error = %v", err)
+	}
 
 	want := filepath.Join(output.Path(), "Test.md")
 	_, err = os.Stat(want)
