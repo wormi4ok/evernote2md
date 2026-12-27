@@ -69,6 +69,28 @@ func Test_guessName(t *testing.T) {
 	}
 }
 
+func Test_name(t *testing.T) {
+	tests := []struct {
+		filename string
+		mime     string
+		want     string
+		wantExt  string
+	}{
+		{"report.pdf", "application/pdf", "report", ".pdf"},
+		{"archive.tar.gz", "application/gzip", "archive-tar", ".gz"},
+		{"Screenshot 2021.01.02 at 10", "image/png", "Screenshot_2021-01-02_at_10", ".png"},
+		{"photo.jpg (1)", "image/jpeg", "photo-jpg_(1)", ".jpg"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			got, ext := name(enex.Resource{Mime: tt.mime, Attributes: enex.Attributes{Filename: tt.filename}})
+			if got != tt.want || ext != tt.wantExt {
+				t.Errorf("name() = %q, %q, want %q, %q", got, ext, tt.want, tt.wantExt)
+			}
+		})
+	}
+}
+
 func Test_decoder(t *testing.T) {
 	want := []byte("sample text")
 	encoded := new(bytes.Buffer)
