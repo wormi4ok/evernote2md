@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -69,7 +70,7 @@ func BaseName(s string) string {
 	var sb strings.Builder
 	var i = 0
 	for index, c := range s {
-		if index >= maxNameBytes || i >= maxNameChars {
+		if index+utf8.RuneLen(c) > maxNameBytes || i >= maxNameChars {
 			return sb.String()
 		}
 		sb.WriteRune(c)
