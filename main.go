@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -70,7 +71,7 @@ func main() {
 	failWhen(err)
 
 	setLogLevel(debug)
-	run(files, output, newSpinner(debug), converter)
+	failWhen(run(files, output, newSpinner(debug), converter))
 }
 
 func newSpinner(disabled bool) *spinner.Spinner {
@@ -81,12 +82,13 @@ func newSpinner(disabled bool) *spinner.Spinner {
 	return sp
 }
 
-func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.Converter) {
+func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.Converter) error {
 	log.Printf("[DEBUG] Creating a directory: %s", output.Path())
 	err := os.MkdirAll(output.Path(), os.ModePerm)
 	failWhen(err)
 
 	cnt := 0
+	failed := false
 	start := time.Now()
 	sp.Start()
 
@@ -97,6 +99,7 @@ func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.
 		log.Printf("[DEBUG] Decoding file: %s", file)
 		d, err := enex.NewStreamDecoder(fd)
 		if progressError(err, file, "Failed to decode file") {
+			failed = true
 			continue
 		}
 
@@ -105,15 +108,18 @@ func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.
 			if err := d.Next(&note); err != nil {
 				if err != io.EOF {
 					log.Printf("Failed to decode the next note: %s", err)
+					failed = true
 				}
 				break
 			}
 			md, innerErr := c.Convert(&note)
 			if progressError(innerErr, note.Title, "Failed to convert note") {
+				failed = true
 				continue
 			}
 			innerErr = output.SaveNote(note.Title, md)
 			if progressError(innerErr, note.Title, "Failed to save note") {
+				failed = true
 				continue
 			}
 			cnt++
@@ -121,8 +127,16 @@ func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.
 		err = fd.Close()
 		failWhen(err)
 	}
-	sp.FinalMSG = fmt.Sprintf("Done!\nConverted %d notes in %s\n", cnt, durafmt.ParseShort(time.Since(start)))
+	if failed {
+		sp.FinalMSG = fmt.Sprintf("Finished with errors!\nConverted %d notes in %s\n", cnt, durafmt.ParseShort(time.Since(start)))
+	} else {
+		sp.FinalMSG = fmt.Sprintf("Done!\nConverted %d notes in %s\n", cnt, durafmt.ParseShort(time.Since(start)))
+	}
 	sp.Stop()
+	if failed {
+		return errors.New("some notes could not be converted")
+	}
+	return nil
 }
 
 func progressError(err error, name string, text string) bool {
