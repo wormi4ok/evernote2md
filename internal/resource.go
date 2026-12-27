@@ -16,7 +16,7 @@ import (
 
 var reImg = regexp.MustCompile(`^image/[\w]+`)
 
-var reFileAndExt = regexp.MustCompile(`(.*)(\.[\w\d]+)`)
+var reFileAndExt = regexp.MustCompile(`^(.*)(\.[\w\d]+)$`)
 
 // Valid file name characters that break link resolution in Markdown
 var reLinkChars = regexp.MustCompile(`[%#?]`)
