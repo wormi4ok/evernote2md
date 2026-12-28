@@ -97,6 +97,29 @@ func Test_matchInput_globstar(t *testing.T) {
 	}
 }
 
+func Test_matchInput_patternCharacters(t *testing.T) {
+	tmpDir := tDir(t)
+	for _, name := range []string{"Notes [2020]", "Notes {a,b}"} {
+		wantFile(t, tmpDir, name+".enex")
+		wDir := wantDir(t, tmpDir, name)
+		wantFile(t, wDir, "in_dir.enex")
+
+		for input, want := range map[string]string{
+			name + ".enex": name + ".enex",
+			name:           filepath.Join(name, "in_dir.enex"),
+		} {
+			got, err := matchInput(input)
+			if err != nil {
+				t.Errorf("matchInput(%q) got unexpected error %v", input, err)
+				continue
+			}
+			if len(got) != 1 || !matchPath(got, want) {
+				t.Errorf("matchInput(%q)\n got  %v\n want %v", input, got, want)
+			}
+		}
+	}
+}
+
 func Test_matchInput_fail(t *testing.T) {
 	_ = tDir(t)
 	_, err := matchInput("not_exist.enex")
