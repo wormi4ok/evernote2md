@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -164,9 +165,17 @@ func matchInput(input string) ([]string, error) {
 		return nil, err
 	}
 
-	// If input is a directory, find all *.enex files and return
-	if info, err := os.Stat(input); err == nil && info.IsDir() {
-		files, err := filepath.Glob(filepath.FromSlash(input + "/*.enex"))
+	// An existing path is used as is, even if its name looks like a glob pattern
+	if info, err := os.Stat(input); err == nil {
+		if !info.IsDir() {
+			return []string{input}, nil
+		}
+
+		// If input is a directory, find all *.enex files and return
+		names, err := fs.Glob(os.DirFS(input), "*.enex")
+		for _, name := range names {
+			files = append(files, filepath.Join(input, name))
+		}
 		if files != nil {
 			return files, err
 		}
