@@ -271,3 +271,26 @@ func TestDecodeInvalidNoteContent(t *testing.T) {
 		t.Errorf("Decode() error = %q, want it to mention the note title", err)
 	}
 }
+
+// A note with nested CDATA after a plain note should not cost the other notes their content
+func TestStreamDecodeFindsNestedCDATANotInFirstNote(t *testing.T) {
+	export := "<en-export>" +
+		"<note><content><![CDATA[<en-note>first</en-note>]]></content></note>" +
+		"<note><content><![CDATA[<en-note>a <![CDATA[>]]> b</en-note>]]></content></note>" +
+		"<note><content><![CDATA[<en-note>third</en-note>]]></content></note>" +
+		"</en-export>"
+
+	d, err := enex.NewStreamDecoder(strings.NewReader(export))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"first", "a > b", "third"} {
+		var got enex.Note
+		if err := d.Next(&got); err != nil {
+			t.Fatal(err)
+		}
+		if string(got.Content) != want {
+			t.Fatalf("content = %q, want %q", got.Content, want)
+		}
+	}
+}
