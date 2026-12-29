@@ -428,6 +428,88 @@ func TestConvertAttachmentLinks(t *testing.T) {
 	}
 }
 
+// An attachment should be found by its hash, also when the export does not contain the hash
+func TestConvertFindsAttachmentByHash(t *testing.T) {
+	// MD5 of the content
+	const imageHash, pdfHash = "13c9bea592733cd6dd5fbcc4e738ce99", "914240125319291c7cb7e712e419b254"
+	const imageLink, pdfLink = "![scan.png](image/scan.png)", "[report.pdf](./file/report.pdf)"
+
+	tests := []struct {
+		name    string
+		imageID string
+		hash    string
+		want    string
+	}{
+		{"After an attachment with an identifier", imageHash, pdfHash, pdfLink},
+		{"After an attachment without an identifier", "", pdfHash, pdfLink},
+		{"Another hash in the source URL", "c9e6c70ea74388346ffa16ff8edbdf58", imageHash, imageLink},
+		{"Unknown hash", imageHash, "unknown", pdfLink},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, false)
+			got, err := c.Convert(&enex.Note{
+				Title:   "Note",
+				Content: []byte(`<div><en-media hash="` + tt.hash + `"/></div>`),
+				Resources: []enex.Resource{{
+					ID:         tt.imageID,
+					Mime:       "image/png",
+					Attributes: enex.Attributes{Filename: "scan.png"},
+					Data:       enex.Data{Encoding: "base64", Content: []byte(encodedImage)},
+				}, {
+					Mime:       "application/pdf",
+					Attributes: enex.Attributes{Filename: "report.pdf"},
+					Data:       enex.Data{Encoding: "base64", Content: []byte("JVBERi0xLjQ=")},
+				}},
+			})
+			if err != nil {
+				t.Fatalf("Convert() error = %v", err)
+			}
+			want := "# Note\n\n" + tt.want + "\n"
+			if string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
+
+// Attachments with the same content should all be saved
+func TestConvertKeepsAttachmentsWithSameContent(t *testing.T) {
+	c, _ := internal.NewConverter("", false, true, false)
+	note := &enex.Note{
+		Title:   "Note",
+		Content: []byte(`<div><en-media hash="914240125319291c7cb7e712e419b254"/></div>`),
+	}
+	attachments := []struct{ name, content string }{
+		{"other.pdf", "b3RoZXI="},
+		{"report.pdf", "JVBERi0xLjQ="},
+		{"copy.pdf", "JVBERi0xLjQ="},
+		// The same as the position of an attachment
+		{"0", "JVBERi0xLjQ="},
+	}
+	for _, a := range attachments {
+		note.Resources = append(note.Resources, enex.Resource{
+			Attributes: enex.Attributes{Filename: a.name},
+			Data:       enex.Data{Encoding: "base64", Content: []byte(a.content)},
+		})
+	}
+
+	got, err := c.Convert(note)
+	if err != nil {
+		t.Fatalf("Convert() error = %v", err)
+	}
+
+	saved := map[string]bool{}
+	for _, res := range got.Media {
+		saved[res.Name] = true
+	}
+	for _, a := range attachments {
+		if !saved[a.name] {
+			t.Errorf("Attachment %q is lost", a.name)
+		}
+	}
+}
+
 // A note that failed to convert should not affect the notes after it
 func TestConvertAfterFailedNote(t *testing.T) {
 	c, _ := internal.NewConverter("", false, true, true)
