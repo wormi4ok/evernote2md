@@ -80,6 +80,8 @@ func Test_name(t *testing.T) {
 		{"archive.tar.gz", "application/gzip", "archive-tar", ".gz"},
 		{"Screenshot 2021.01.02 at 10", "image/png", "Screenshot_2021-01-02_at_10", ".png"},
 		{"photo.jpg (1)", "image/jpeg", "photo-jpg_(1)", ".jpg"},
+		{"photo.jpg?1699999999", "image/jpeg", "photo-jpg_1699999999", ".jpg"},
+		{"invoice#12.pdf", "application/pdf", "invoice_12", ".pdf"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.filename, func(t *testing.T) {

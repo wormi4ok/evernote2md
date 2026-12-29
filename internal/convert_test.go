@@ -398,6 +398,12 @@ func TestConvertAttachmentLinks(t *testing.T) {
 			want:       "![show_id.png](image/show_id.png)",
 		},
 		{
+			name:       "Query after the extension in a source URL",
+			mime:       "image/jpeg",
+			attributes: enex.Attributes{SourceUrl: "https://example.com/photo.jpg?1699999999"},
+			want:       "![photo-jpg_1699999999.jpg](image/photo-jpg_1699999999.jpg)",
+		},
+		{
 			name:       "Hash",
 			mime:       "application/pdf",
 			attributes: enex.Attributes{Filename: "invoice#12.pdf"},
