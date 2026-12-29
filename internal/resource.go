@@ -40,16 +40,21 @@ func isImage(mimeType string) bool {
 }
 
 func name(r enex.Resource) (name string, extension string) {
-	name = reLinkChars.ReplaceAllString(guessName(r), "_")
+	name = guessName(r)
 	// Try to split a file into name and extension
 	ff := reFileAndExt.FindStringSubmatch(name)
 	if len(ff) < 2 {
 		// Guess the extension by the mime type
-		return file.BaseName(name), guessExt(r.Mime)
+		return baseName(name), guessExt(r.Mime)
 	}
 
 	// Return sanitized filename
-	return file.BaseName(ff[len(ff)-2]), ff[len(ff)-1]
+	return baseName(ff[len(ff)-2]), ff[len(ff)-1]
+}
+
+// baseName makes a valid file name that is also safe to use in a Markdown link
+func baseName(s string) string {
+	return file.BaseName(reLinkChars.ReplaceAllString(s, "_"))
 }
 
 // guessName of the res with the following priority:
