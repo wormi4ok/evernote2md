@@ -31,15 +31,24 @@ func hasNestedCDATA(input string) bool {
 	if openingTags > 1 && openingTags != closingTags {
 		return true
 	}
-	cdataStart := strings.Index(input, "<![CDATA[")
-	if cdataStart != -1 {
-		remaining := input[cdataStart+9:]
+	// Check every CDATA section in the scanned part, not only the first one:
+	// a nested section in a later note must trigger the fix as well.
+	rest := input
+	for {
+		cdataStart := strings.Index(rest, "<![CDATA[")
+		if cdataStart == -1 {
+			return false
+		}
+		remaining := rest[cdataStart+9:]
 		cdataEnd := strings.Index(remaining, "]]>")
-		if cdataEnd != -1 && strings.Contains(remaining[:cdataEnd], "<![CDATA[") {
+		if cdataEnd == -1 {
+			return false
+		}
+		if strings.Contains(remaining[:cdataEnd], "<![CDATA[") {
 			return true
 		}
+		rest = remaining[cdataEnd+3:]
 	}
-	return false
 }
 
 // removeNestedCDATA removes the CDATA tags that are inside another CDATA section.
