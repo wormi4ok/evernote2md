@@ -107,8 +107,15 @@ func run(files []string, output *noteFilesDir, sp *spinner.Spinner, c *internal.
 		for {
 			note := enex.Note{}
 			if err := d.Next(&note); err != nil {
-				if err != io.EOF {
-					log.Printf("Failed to decode the next note: %s", err)
+				var noteErr *enex.NoteError
+				switch {
+				case errors.As(err, &noteErr):
+					// Only this note is broken, the stream can continue with the next one
+					progressError(err, note.Title, "Skipping note")
+					failed = true
+					continue
+				case !errors.Is(err, io.EOF):
+					log.Printf("Failed to decode the next note: %s, the rest of the file is not converted", err)
 					failed = true
 				}
 				break

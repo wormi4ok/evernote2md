@@ -149,6 +149,16 @@ func NewStreamDecoder(r io.Reader) (*StreamDecoder, error) {
 	return &StreamDecoder{xml: decoder}, nil
 }
 
+// NoteError marks a failure that affects only one note. The stream is still
+// usable after it, so the caller can skip the note and continue with the next one.
+type NoteError struct {
+	Err error
+}
+
+func (e *NoteError) Error() string { return e.Err.Error() }
+
+func (e *NoteError) Unwrap() error { return e.Err }
+
 func (d StreamDecoder) Next(n *Note) error {
 	for {
 		token, err := d.xml.Token()
@@ -167,10 +177,13 @@ func (d StreamDecoder) Next(n *Note) error {
 				if errors.Is(err, io.EOF) {
 					return nil
 				}
-				return err
+				return &NoteError{Err: err}
 			}
 
-			return decodeRecognition(n)
+			if err := decodeRecognition(n); err != nil {
+				return &NoteError{Err: err}
+			}
+			return nil
 		}
 	}
 }
