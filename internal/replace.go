@@ -11,6 +11,7 @@ import (
 
 	"github.com/wormi4ok/evernote2md/encoding/enex"
 	"github.com/wormi4ok/evernote2md/encoding/markdown"
+	"github.com/wormi4ok/evernote2md/internal/enstyle"
 )
 
 // TagReplacer allows manipulating HTML nodes in order
@@ -142,7 +143,7 @@ func isCode(n *html.Node) bool {
 	if n.Type == html.ElementNode && n.Data == "div" {
 		for _, a := range n.Attr {
 			if a.Key == "style" {
-				return strings.Contains(a.Val, "-en-codeblock:true")
+				return enstyle.Enabled(a.Val, "-en-codeblock")
 			}
 		}
 	}

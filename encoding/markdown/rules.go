@@ -3,10 +3,11 @@ package markdown
 import (
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/mattn/godown"
 	"golang.org/x/net/html"
+
+	"github.com/wormi4ok/evernote2md/internal/enstyle"
 )
 
 // HighlightedText is a parsing rule to convert Evernote highlights to HTML spans with a background color
@@ -18,7 +19,7 @@ func (r *HighlightedText) Rule(next godown.WalkFunc) (string, godown.WalkFunc) {
 	return "span", func(node *html.Node, w io.Writer, nest int, option *godown.Option) {
 		highlighted := false
 		for _, attr := range node.Attr {
-			if attr.Key == "style" && strings.Contains(attr.Val, "-evernote-highlight:true") {
+			if attr.Key == "style" && enstyle.Enabled(attr.Val, "-evernote-highlight") {
 				highlighted = true
 				break
 			}
