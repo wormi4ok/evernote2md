@@ -4,7 +4,7 @@
 
 abc <span style="background-color: #ffaaaa">highlighted text</span>
 
-Some _italic text_
+Some *italic text*
 
 Some **bold text**
 
@@ -18,7 +18,7 @@ Some **bold text**
 ```
 
 - First item
-- Second _item_
+- Second *item*
     - Nested item
 
 - [x] Collect underpants
