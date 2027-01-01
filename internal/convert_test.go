@@ -571,3 +571,23 @@ func goldenFile(t *testing.T, filename string) []byte {
 	}
 	return expected
 }
+
+func TestFormattingStylesWithWhitespace(t *testing.T) {
+	for _, tc := range []struct{ name, content, want string }{
+		{"highlight", `<span style="color:red; -evernote-highlight: true; font-size:12px">important</span>`, `<span style="background-color: #ffaaaa">important</span>`},
+		{"code block", `<div style="-en-codeblock: true"><div>one</div><div>two</div></div>`, "```\none\ntwo\n```"},
+		{"double dash", `<div style="--en-codeblock:true"><div>one</div><div>two</div></div>`, "```\none\ntwo\n```"},
+		{"no highlight", `<span style="-evernote-highlight: false; color:red">plain</span>`, "plain"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, true)
+			got, err := c.Convert(&enex.Note{Title: "Note", Content: []byte(tc.content), Created: "20121202T112233Z", Updated: "20201220T223344Z"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "# Note\n\n" + tc.want + "\n"; string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
