@@ -2,12 +2,12 @@ package internal
 
 import (
 	"bytes"
+	"crypto/md5"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"regexp"
-	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -125,11 +125,14 @@ func (c *Converter) mapResources(note *enex.Note, md *markdown.Note) {
 			Content: p,
 		}
 
-		if r[i].ID != "" {
-			md.Media[r[i].ID] = mdr
-		} else {
-			md.Media[strconv.Itoa(i)] = mdr
+		id := r[i].ID
+		if id == "" {
+			id = fmt.Sprintf("%x", md5.Sum(p))
 		}
+		for _, taken := md.Media[id]; taken; _, taken = md.Media[id] {
+			id += "/" + mdr.Name
+		}
+		md.Media[id] = mdr
 	}
 }
 
