@@ -94,10 +94,7 @@ func Decode(data io.Reader) (*Export, error) {
 			}
 		}
 
-		err = decodeRecognition(&e.Notes[i])
-		if err != nil {
-			return nil, err
-		}
+		decodeRecognition(&e.Notes[i])
 	}
 
 	return &e, err
@@ -180,9 +177,7 @@ func (d StreamDecoder) Next(n *Note) error {
 				return &NoteError{Err: err}
 			}
 
-			if err := decodeRecognition(n); err != nil {
-				return &NoteError{Err: err}
-			}
+			decodeRecognition(n)
 			return nil
 		}
 	}
@@ -199,7 +194,7 @@ func decodeContent(n *Note) error {
 	return nil
 }
 
-func decodeRecognition(n *Note) error {
+func decodeRecognition(n *Note) {
 	for j := range n.Resources {
 		if res := n.Resources[j]; len(res.Recognition) == 0 {
 			hash := hashRe.FindString(res.Attributes.SourceUrl)
@@ -210,15 +205,13 @@ func decodeRecognition(n *Note) error {
 		}
 		var rec Recognition
 		decoder := NewDecoder(bytes.NewReader(n.Resources[j].Recognition))
-		err := decoder.Decode(&rec)
-		if err != nil {
-			return fmt.Errorf("decoding resource %s: %w", n.Resources[j].Attributes.Filename, err)
+		if err := decoder.Decode(&rec); err != nil {
+			// Without an ID the attachment is found by the hash of its data
+			continue
 		}
 		n.Resources[j].ID = rec.ObjID
 		n.Resources[j].Type = rec.ObjType
 	}
-
-	return nil
 }
 
 // findEnExportElement advances the decoder to the en-export element.
