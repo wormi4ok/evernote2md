@@ -8,7 +8,6 @@ import (
 	"io"
 	"log"
 	"regexp"
-	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -106,7 +105,6 @@ func (c *Converter) Convert(note *enex.Note) (*markdown.Note, error) {
 
 func (c *Converter) mapResources(note *enex.Note, md *markdown.Note) {
 	r := note.Resources
-	unidentified := 0
 	for i := range r {
 		p, err := io.ReadAll(decoder(r[i].Data))
 		if c.err = err; err != nil {
@@ -127,16 +125,10 @@ func (c *Converter) mapResources(note *enex.Note, md *markdown.Note) {
 			Content: p,
 		}
 
-		// A note refers to an attachment by the MD5 of its content
-		id := fmt.Sprintf("%x", md5.Sum(p))
-		if !bytes.Contains(note.Content, []byte(id)) {
-			id = r[i].ID
-		}
+		id := r[i].ID
 		if id == "" {
-			id = strconv.Itoa(unidentified)
-			unidentified++
+			id = fmt.Sprintf("%x", md5.Sum(p))
 		}
-		// Keep every file when attachments have the same content
 		for _, taken := md.Media[id]; taken; _, taken = md.Media[id] {
 			id += "/" + mdr.Name
 		}

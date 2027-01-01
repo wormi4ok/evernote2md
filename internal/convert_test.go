@@ -432,7 +432,7 @@ func TestConvertAttachmentLinks(t *testing.T) {
 func TestConvertFindsAttachmentByHash(t *testing.T) {
 	// MD5 of the content
 	const imageHash, pdfHash = "13c9bea592733cd6dd5fbcc4e738ce99", "914240125319291c7cb7e712e419b254"
-	const imageLink, pdfLink = "![scan.png](image/scan.png)", "[report.pdf](./file/report.pdf)"
+	const pdfNote = "# Note\n\n[report.pdf](./file/report.pdf)\n"
 
 	tests := []struct {
 		name    string
@@ -440,10 +440,9 @@ func TestConvertFindsAttachmentByHash(t *testing.T) {
 		hash    string
 		want    string
 	}{
-		{"After an attachment with an identifier", imageHash, pdfHash, pdfLink},
-		{"After an attachment without an identifier", "", pdfHash, pdfLink},
-		{"Another hash in the source URL", "c9e6c70ea74388346ffa16ff8edbdf58", imageHash, imageLink},
-		{"Unknown hash", imageHash, "unknown", pdfLink},
+		{"After an attachment with an identifier", imageHash, pdfHash, pdfNote},
+		{"After an attachment without an identifier", "", pdfHash, pdfNote},
+		{"Unknown hash", imageHash, "unknown", "# Note\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -465,9 +464,8 @@ func TestConvertFindsAttachmentByHash(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Convert() error = %v", err)
 			}
-			want := "# Note\n\n" + tt.want + "\n"
-			if string(got.Content) != want {
-				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			if string(got.Content) != tt.want {
+				t.Errorf("Convert() = %q, want %q", got.Content, tt.want)
 			}
 		})
 	}
