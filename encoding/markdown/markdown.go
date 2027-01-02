@@ -1,7 +1,10 @@
 package markdown
 
 import (
+	"bytes"
+	"html"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/mattn/godown"
@@ -38,6 +41,11 @@ type (
 // Convert wraps a call to external dependency to provide
 // stable interface for package users
 func Convert(w io.Writer, r io.Reader, highlights, escapeSpecialChars bool) error {
+	body, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+
 	rules := []godown.CustomRule{
 		&TodoItem{}, // Handling checkboxes is always enabled
 	}
@@ -46,8 +54,12 @@ func Convert(w io.Writer, r io.Reader, highlights, escapeSpecialChars bool) erro
 		rules = append(rules, &HighlightedText{})
 	}
 
-	return godown.Convert(w, r, &godown.Option{
-		CustomRules: rules,
-		DoNotEscape: !escapeSpecialChars,
+	// A * typed in the note could pair with an italic marker.
+	noteHasAsterisk := strings.Contains(html.UnescapeString(string(body)), "*")
+
+	return godown.Convert(w, bytes.NewReader(body), &godown.Option{
+		CustomRules:    rules,
+		ItalicsAsterix: escapeSpecialChars || !noteHasAsterisk,
+		DoNotEscape:    !escapeSpecialChars,
 	})
 }
