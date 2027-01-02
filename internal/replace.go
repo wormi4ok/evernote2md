@@ -117,18 +117,35 @@ func (r *Code) ReplaceTag(n *html.Node) {
 	if isCode(n) {
 		var f func(*html.Node)
 		f = func(n *html.Node) {
-			if n.Type == html.ElementNode && n.Data == "div" {
-				p := n.Parent
-				p.InsertBefore(parseOne("\n", p), n.NextSibling)
-			}
 			for c := n.FirstChild; c != nil; c = c.NextSibling {
 				f(c)
+			}
+			if n.Type == html.ElementNode && n.Data == "div" {
+				// The line can already end inside the div: with its own line break or with a nested div
+				if !strings.HasSuffix(lastText(n), "\n") {
+					p := n.Parent
+					p.InsertBefore(parseOne("\n", p), n.NextSibling)
+				}
+				n.Attr = nil // Lines of a nested code block should not be split again
 			}
 		}
 		f(n)
 		n.Data = "pre"
 		n.DataAtom = atom.Pre
 	}
+}
+
+// lastText returns the last piece of text inside the node
+func lastText(n *html.Node) string {
+	if n.Type == html.TextNode {
+		return n.Data
+	}
+	for c := n.LastChild; c != nil; c = c.PrevSibling {
+		if text := lastText(c); text != "" {
+			return text
+		}
+	}
+	return ""
 }
 
 func isCode(n *html.Node) bool {
@@ -141,6 +158,26 @@ func isCode(n *html.Node) bool {
 	}
 
 	return false
+}
+
+// codeLineEnd is a line end inside a code block. The vertical tab cannot be
+// a part of a note, because XML does not allow it, and it still counts as a space
+const codeLineEnd = "\v\n"
+
+// CodeLines marks line ends in code blocks to keep consecutive blank lines there
+type CodeLines struct{}
+
+// ReplaceTag implements the TagReplacer interface
+func (*CodeLines) ReplaceTag(n *html.Node) {
+	if n.Type != html.TextNode {
+		return
+	}
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Data == "pre" {
+			n.Data = strings.ReplaceAll(n.Data, "\n", codeLineEnd)
+			return
+		}
+	}
 }
 
 // ExtraDiv removes extra line break in lists
