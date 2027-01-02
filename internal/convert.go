@@ -90,7 +90,7 @@ func (c *Converter) Convert(note *enex.Note) (*markdown.Note, error) {
 	md.Media = map[string]markdown.Resource{}
 
 	c.mapResources(note, md)
-	c.normalizeHTML(note, md, NewReplacerMedia(md.Media), &Code{}, &ExtraDiv{}, &TextFormatter{}, &EmptyAnchor{}, &NormalizeTodo{})
+	c.normalizeHTML(note, md, NewReplacerMedia(md.Media), &Code{}, &CodeLines{}, &ExtraDiv{}, &TextFormatter{}, &EmptyAnchor{}, &NormalizeTodo{})
 	c.toMarkdown(note, md)
 	c.prependTags(note, md)
 	c.prependTitle(note, md)
@@ -179,6 +179,7 @@ func (c *Converter) trimSpaces(_ *enex.Note, md *markdown.Note) {
 	}
 
 	md.Content = regexp.MustCompile(`\n{3,}`).ReplaceAllLiteral(md.Content, []byte("\n\n"))
+	md.Content = bytes.ReplaceAll(md.Content, []byte(codeLineEnd), []byte("\n"))
 	md.Content = append(bytes.TrimRight(md.Content, "\n"), '\n')
 }
 

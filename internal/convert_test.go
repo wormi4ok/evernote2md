@@ -323,6 +323,69 @@ func TestConvertKeepsOrderOfListLines(t *testing.T) {
 	}
 }
 
+// Blank lines are a part of the code, but not of the text around it
+func TestConvertBlankLinesInCode(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{
+			name:    "Code block",
+			content: `<div style="-en-codeblock:true"><div>a</div><div><br/></div><div><br/></div><div>b</div></div>`,
+			want:    "```\na\n\n\nb\n```\n",
+		},
+		{
+			name:    "Preformatted text",
+			content: "<pre>a\n\n\nb</pre>",
+			want:    "```\na\n\n\nb\n```\n",
+		},
+		{
+			name:    "Code block with line breaks inside the lines",
+			content: "<div style=\"-en-codeblock:true\"><div>a\r</div><div>\r</div><div>\r</div><div>b\r</div><div>c</div></div>",
+			want:    "```\na\n\n\nb\nc\n```\n",
+		},
+		{
+			name:    "Code block with nested lines",
+			content: `<div style="-en-codeblock:true"><div><div><div>a</div></div></div><div><div><br/></div></div><div><div><br/></div></div><div><div>b</div></div></div>`,
+			want:    "```\na\n\n\nb\n```\n",
+		},
+		{
+			name:    "Nested code block",
+			content: `<div style="-en-codeblock:true"><div style="-en-codeblock:true"><div>a</div><div>b</div></div></div>`,
+			want:    "```\na\nb\n```\n",
+		},
+		{
+			name:    "Code block in a list",
+			content: "<ul><li><pre>a\n\n\nb</pre></li></ul>",
+			want:    "- ```\n    a\n    b\n    ```\n",
+		},
+		{
+			name:    "Text",
+			content: `<div>a</div><div><br/></div><div><br/></div><div>b</div>`,
+			want:    "a\n\nb\n",
+		},
+		{
+			name:    "Typed fence",
+			content: "<div>```</div><div>a</div><div><br/></div><div>b</div><div>```</div>",
+			want:    "```\n\na\n\nb\n\n```\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := internal.NewConverter("", false, true, false)
+			got, err := c.Convert(&enex.Note{Title: "Note", Content: []byte(tt.content), Created: "20121202T112233Z", Updated: "20201220T223344Z"})
+			if err != nil {
+				t.Fatalf("Convert() error = %v", err)
+			}
+			want := "# Note\n\n" + tt.want
+			if string(got.Content) != want {
+				t.Errorf("Convert() = %q, want %q", got.Content, want)
+			}
+		})
+	}
+}
+
 // A row of a Markdown table cannot span several lines
 func TestConvertTableCellWithSeveralLines(t *testing.T) {
 	const imageID = "c9e6c70ea74388346ffa16ff8edbdf58"
